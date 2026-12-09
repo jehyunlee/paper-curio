@@ -4,7 +4,7 @@
 
 ## 최소 리뷰와 공통 모듈
 
-최신 paper-curation과 Python 3.12를 연결하고 **선택한 리뷰 제공자의 키**를 OS 키 저장소에 저장합니다. 기본은 Anthropic Sonnet 5이며 OpenAI·Google을 명시적으로 선택할 수 있습니다. Review Generation은 별도 시작 확인 없이 **추출 → 리뷰 → HTML + bibliography.json → 등록 → 관련 논문 검색·순위화**를 실행합니다. 실행 중 다시 누르면 **다시 만들기 / 생성 기다리기**를 선택합니다. 다시 만들기는 현재 단계가 안전하게 끝나고 예약 정리가 완료된 뒤 같은 논문을 캐시 없이 새로 생성합니다. 이미 발생한 API 비용은 취소되지 않습니다. 리뷰의 **금액 상한은 없습니다**. 내부 준비 상태·리뷰 자격증명 검사는 유지합니다.
+최신 paper-curation과 Python 3.12를 연결하고 **선택한 리뷰 제공자의 키**를 OS 키 저장소에 저장합니다. 기본은 Anthropic Sonnet 5.5이며 OpenAI·Google을 명시적으로 선택할 수 있습니다. Review Generation은 별도 시작 확인 없이 **추출 → 리뷰 → HTML + bibliography.json → 등록 → 관련 논문 검색·순위화**를 실행합니다. 실행 중 다시 누르면 **다시 만들기 / 생성 기다리기**를 선택합니다. 다시 만들기는 현재 단계가 안전하게 끝나고 예약 정리가 완료된 뒤 같은 논문을 캐시 없이 새로 생성합니다. 이미 발생한 API 비용은 취소되지 않습니다. 리뷰의 **금액 상한은 없습니다**. 내부 준비 상태·리뷰 자격증명 검사는 유지합니다.
 
 리뷰 실패 시 다른 제공자로 자동 전송하지 않습니다. 관련 논문 처리는 로컬 임베딩 + BM25로 새 논문의 이웃만 고르고, 고른 쌍마다 Anthropic Sonnet 5가 두 논문의 요약(제목·연도·저자·분류·essence·originality)을 비교해 분야·연구 문제·방법 차이를 설명합니다. 원문은 보내지 않으며(쌍당 입력 약 2천 토큰), 이 설명 단계에는 Anthropic 키가 필요합니다. 설명이 검증을 통과하지 못한 쌍은 연결에서 빠집니다. 전체 재분류·검색 인덱스·타임라인·배포는 하지 않습니다. 연결 처리 실패는 **리뷰 저장됨 / 연결 처리 미완료**로 표시하고 리뷰를 보존합니다. 덮어쓰기를 끄고 같은 Curio 리뷰를 다시 실행하면 기존 리뷰를 재사용해 연결을 재시도합니다. 진행창은 처리 종료까지 유지되는 비모달 창이라 다른 논문 열기·추가를 막지 않습니다. 리뷰가 코퍼스에 등록되면 그 논문의 저자 소속이 서지 DB에 바로 들어가고, 기관명·상위 기관·도시·국가까지 정리됩니다(오프라인, Zotero 첨부 PDF와 사이드카만 사용). 이 단계가 실패하면 리뷰는 남기고 목록·마커·서지 DB 갱신 실패로 알립니다.
 
@@ -105,7 +105,7 @@ paper-curation은 표준으로 **py312 환경**에서 돕니다. 같은 인터�
 | ----------------------- | ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | `text.md`               | 🐍 원본 함수 호출       | `run_update_force.extract_text`                                                                                                                              |
 | `figures/figN.png`      | 🐍 원본 함수 호출       | `run_update_force.extract_figures` (PyMuPDF)                                                                                                                 |
-| `review.md`             | 공통 로컬 리뷰 실행기   | `run_update_force.write_review` (`claude-sonnet-5`)                                                                                                          |
+| `review.md`             | 공통 로컬 리뷰 실행기   | `run_update_force.write_review` (`claude-sonnet-5-5`)                                                                                                          |
 | `originality.md`        | 🐍 원본 함수 호출       | `originality_extractor._extract_rule_based`                                                                                                                  |
 | 연관 논문(connections)  | 공통 `related-papers` 기능 | 등록 후 `refresh_paper_connections.py`로 대상 논문만 로컬 임베딩 + BM25 검색·순위화, Anthropic 요약 비교 설명, 양방향 연결 및 HTML 갱신 |
 | `index.html`            | 공통 Python 실행기      | 초기 리뷰 HTML 생성 후 연결 단계에서 대상·이웃 페이지를 다시 렌더링 |
@@ -118,13 +118,13 @@ paper-curation은 표준으로 **py312 환경**에서 돕니다. 같은 인터�
 
 우선순위: **환경변수 → 공통 OS keyring**. 리뷰·요약·질의·비교는 제공자를 명시적으로 선택하고 다른 회사로 자동 폴백하지 않습니다. OS 키 저장 버튼은 paper-curation의 Python keyring 런타임이 필요합니다. 연동 없는 Light 대화는 주입된 환경변수 키로 동작합니다.
 
-| Provider  | 환경변수                                 | 기본 모델 (paper-curation과 동일) |
+| Provider  | 환경변수                                 | 리뷰 모델 (paper-curation과 동일) |
 | --------- | ---------------------------------------- | --------------------------------- |
-| Anthropic | `ANTHROPIC_API_KEY`                      | `claude-sonnet-5`                 |
+| Anthropic | `ANTHROPIC_API_KEY`                      | `claude-sonnet-5-5`               |
 | OpenAI    | `OPENAI_API_KEY`                         | `gpt-5`                           |
-| Gemini    | `GEMINI_API_KEY` (또는 `GOOGLE_API_KEY`) | `gemini-3.1-pro-preview`          |
+| Gemini    | `GEMINI_API_KEY` (또는 `GOOGLE_API_KEY`) | `gemini-4-neon`                   |
 
-> 기본 리뷰는 Anthropic의 `claude-sonnet-5`입니다. macOS GUI 앱은 셸 환경변수를 자동으로 보지 못하므로 공통 OS 키 저장소를 사용하거나 LaunchAgent 등으로 환경변수를 주입하세요. 키를 평문 preferences·리뷰 요청 JSON·명령행 인자에 저장하지 않습니다.
+> 기본 리뷰는 Anthropic의 `claude-sonnet-5-5`(Sonnet 5.5)입니다. 응답의 모델이 위 표와 다르면 Curio가 리뷰를 거부하므로 paper-curation과 Curio는 함께 갱신해야 합니다. macOS GUI 앱은 셸 환경변수를 자동으로 보지 못하므로 공통 OS 키 저장소를 사용하거나 LaunchAgent 등으로 환경변수를 주입하세요. 키를 평문 preferences·리뷰 요청 JSON·명령행 인자에 저장하지 않습니다.
 
 ## 출력 위치
 

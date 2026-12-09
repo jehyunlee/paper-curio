@@ -919,12 +919,14 @@ export async function localReviewViaBridge(
   execute: boolean,
 ): Promise<LocalReviewResult> {
   const provider = request.provider || "anthropic"
+  // Must equal paper-curation lib.text_providers.REVIEW_MODELS: a response
+  // naming any other model is rejected as a bridge failure below.
   const model =
     request.model ||
     {
-      anthropic: "claude-sonnet-5",
+      anthropic: "claude-sonnet-5-5",
       openai: "gpt-5",
-      google: "gemini-3.1-pro-preview",
+      google: "gemini-4-neon",
     }[provider]
   const failure = (
     status: LocalReviewResult["status"],

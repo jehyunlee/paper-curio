@@ -140,7 +140,7 @@ try {
       result: {
         status: "completed",
         provider: "anthropic",
-        model: "claude-sonnet-5",
+        model: "claude-sonnet-5-5",
         outputs: {
           review: "/out/review.md",
           html: "/out/index.html",
@@ -444,7 +444,7 @@ try {
       feature: "review",
       status: "ready",
       provider: "anthropic",
-      model: "claude-sonnet-5",
+      model: "claude-sonnet-5-5",
     },
   }
   globalThis.PathUtils = { profileDir: "/profile" }
@@ -540,7 +540,7 @@ try {
     schema_version: 1,
     feature: "review",
     provider: "anthropic",
-    model: "claude-sonnet-5",
+    model: "claude-sonnet-5-5",
     status: "needs-key",
   }
   assert.equal(
@@ -568,7 +568,7 @@ try {
     feature: "review",
     status: "completed",
     provider: "anthropic",
-    model: "claude-sonnet-5",
+    model: "claude-sonnet-5-5",
     outputs: validOutputs,
   }
   assert.equal(
@@ -590,8 +590,17 @@ try {
       feature: "review",
       status: "completed",
       provider: "anthropic",
-      model: "claude-sonnet-5",
+      model: "claude-sonnet-5-5",
       outputs: { review: "/out/review.md" },
+    },
+    // A pipeline still on the previous review model is not this selection.
+    {
+      schema_version: 1,
+      feature: "review",
+      status: "completed",
+      provider: "anthropic",
+      model: "claude-sonnet-5",
+      outputs: validOutputs,
     },
   ]) {
     bridge.response = response

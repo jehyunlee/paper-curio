@@ -4,7 +4,7 @@
 
 ## Minimal reviews and shared modules
 
-Connect an updated paper-curation checkout and Python 3.12, then store **the selected review provider's key** in the OS keyring. Anthropic Sonnet 5 is the default; OpenAI and Google are explicit alternatives. Review Generation runs **extraction → review → HTML + bibliography.json → registration → related-paper retrieval and ranking** without an initial confirmation. Clicking again while active offers **Start over / Wait for completion**. Start over waits for the current stage and reservation cleanup to finish safely, then regenerates the same paper without the saved review cache. Already incurred API charges are not refunded. Reviews have **no monetary ceiling**; readiness and review credential checks remain.
+Connect an updated paper-curation checkout and Python 3.12, then store **the selected review provider's key** in the OS keyring. Anthropic Sonnet 5.5 is the default; OpenAI and Google are explicit alternatives. Review Generation runs **extraction → review → HTML + bibliography.json → registration → related-paper retrieval and ranking** without an initial confirmation. Clicking again while active offers **Start over / Wait for completion**. Start over waits for the current stage and reservation cleanup to finish safely, then regenerates the same paper without the saved review cache. Already incurred API charges are not refunded. Reviews have **no monetary ceiling**; readiness and review credential checks remain.
 
 Review failures do not trigger another provider. Related-paper processing selects the reviewed paper's neighbours with local embeddings + BM25; Anthropic Sonnet 5 then compares each selected pair's summaries (title, year, authors, classification, essence, originality) and explains the field, research problem and method differences. No original text is sent (about 2k input tokens per pair); the step needs an Anthropic key. Pairs whose explanation fails validation are left out. It does not refit categories, rebuild search, generate timelines or deploy. If it fails, Curio reports **review saved / connections incomplete** and preserves the review. Run the same Curio review again with overwrite disabled to reuse it and retry connections. The nonmodal progress window remains until processing ends without blocking other papers or imports. Once the review is registered in the corpus, the paper's author affiliations go straight into the bibliography DB with name, parent, city and country settled (offline; the Zotero-attached PDF and the sidecar only). If that step fails, the review is kept and Curio reports a failed index, marker or bibliography DB update.
 
@@ -106,7 +106,7 @@ paper-curation normally runs in a **py312 environment**. Set that interpreter un
 | ---------------------------- | ---------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | `text.md`                    | Original Python function     | `run_update_force.extract_text`                                                                                                                                                |
 | `figures/figN.png`           | Original Python function     | `run_update_force.extract_figures` (PyMuPDF)                                                                                                                                   |
-| `review.md`                  | Shared local review executor | `run_update_force.write_review` (`claude-sonnet-5`)                                                                                                                            |
+| `review.md`                  | Shared local review executor | `run_update_force.write_review` (`claude-sonnet-5-5`)                                                                                                                            |
 | `originality.md`             | Original Python function     | `originality_extractor._extract_rule_based`                                                                                                                                    |
 | Related papers (connections) | Shared `related-papers` capability | After registration, `refresh_paper_connections.py` retrieves and ranks only the source paper using local embeddings + BM25, explains each pair from both papers' summaries with Anthropic, then updates bidirectional connections and HTML |
 | `index.html`                 | Shared Python executor       | Initial review HTML is followed by connection-stage rendering of the source and its neighbors |
@@ -119,13 +119,13 @@ paper-curation normally runs in a **py312 environment**. Set that interpreter un
 
 Precedence: **environment variables → shared OS keyring**. Reviews, summaries, grounded chat and comparisons require explicit provider selection and never fall back to another company. The OS key save button requires paper-curation's Python keyring runtime. Standalone Light chat works with an injected environment credential.
 
-| Provider  | Environment variable                   | Default model (same as paper-curation) |
+| Provider  | Environment variable                   | Review model (same as paper-curation)  |
 | --------- | -------------------------------------- | -------------------------------------- |
-| Anthropic | `ANTHROPIC_API_KEY`                    | `claude-sonnet-5`                      |
+| Anthropic | `ANTHROPIC_API_KEY`                    | `claude-sonnet-5-5`                    |
 | OpenAI    | `OPENAI_API_KEY`                       | `gpt-5`                                |
-| Gemini    | `GEMINI_API_KEY` (or `GOOGLE_API_KEY`) | `gemini-3.1-pro-preview`               |
+| Gemini    | `GEMINI_API_KEY` (or `GOOGLE_API_KEY`) | `gemini-4-neon`                        |
 
-> Reviews default to Anthropic `claude-sonnet-5`. macOS GUI apps do not automatically inherit shell variables; use the shared OS keyring or inject environment credentials through a LaunchAgent. Keys are never stored in plaintext preferences, review request JSON or command-line arguments.
+> Reviews default to Anthropic `claude-sonnet-5-5` (Sonnet 5.5). Curio rejects a review whose model differs from this table, so update paper-curation and Curio together. macOS GUI apps do not automatically inherit shell variables; use the shared OS keyring or inject environment credentials through a LaunchAgent. Keys are never stored in plaintext preferences, review request JSON or command-line arguments.
 
 ## Output location
 

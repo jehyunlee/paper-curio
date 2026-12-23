@@ -368,8 +368,34 @@ try {
   reset()
   state.result = { status: "failed", error: "Anthropic failed" }
   await assert.rejects(processItem(item), /Anthropic failed/)
-  assert.equal(state.calls.length, 3)
+  assert.equal(state.calls.length, 3, "Unchanged PDF path is not retried")
   assert.equal(state.entry, undefined)
+
+  // Zotero renames a new attachment while the review is starting.
+  reset()
+  const completed = state.result
+  let executions = 0
+  Object.defineProperty(state, "result", {
+    get() {
+      executions += 1
+      if (executions > 1) return completed
+      state.pdf = "/pdf/renamed.pdf"
+      return { status: "insufficient-data", error: "PDF file does not exist" }
+    },
+  })
+  const renamed = await processItem(item)
+  assert.equal(renamed.status, "completed")
+  assert.deepEqual(
+    state.calls.map((x) => [x.execute, x.request.pdf_path]),
+    [
+      [false, "/pdf/paper.pdf"],
+      [false, "/pdf/paper.pdf"],
+      [true, "/pdf/paper.pdf"],
+      [false, "/pdf/renamed.pdf"],
+      [true, "/pdf/renamed.pdf"],
+    ],
+  )
+  assert.deepEqual(state.transactions, ["reserve", "register", "refresh_views"])
 
   reset()
   state.result = {

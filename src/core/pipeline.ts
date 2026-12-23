@@ -13,6 +13,7 @@ import { parseReviewMd } from "./review-parse"
 import {
   localReviewViaBridge,
   LocalReviewRequest,
+  LocalReviewResult,
   corpusViaBridge,
   featureViaBridge,
 } from "../extract/pybridge"
@@ -182,15 +183,32 @@ export async function reviewItem(
   indexHtmlPath = joinPath(request.output_dir, "index.html")
   let registered = false
   try {
-    checkReviewActive(options)
-    const finalPlan = await localReviewViaBridge(target.root, request, false)
-    checkReviewActive(options)
-    if (!["ready", "exists"].includes(finalPlan.status)) {
-      throw reviewStatusError(finalPlan.status)
+    // Zotero renames a newly attached file a few seconds after adding it, so
+    // a path captured when the review started can vanish before execution.
+    // Plan against the attachment's current path and, if it moved during the
+    // run, plan and execute once more against the new one.
+    const planAndExecute = async (): Promise<LocalReviewResult> => {
+      checkReviewActive(options)
+      const current = await pdfFilePath(item)
+      if (!current) throw new ReviewTaskError("needs-pdf")
+      request.pdf_path = current
+      const finalPlan = await localReviewViaBridge(target.root, request, false)
+      checkReviewActive(options)
+      if (!["ready", "exists"].includes(finalPlan.status)) {
+        throw reviewStatusError(finalPlan.status)
+      }
+      // Review Generation is the execution action. Keep both preflight checks,
+      // but do not interrupt its nonmodal progress window with a second prompt.
+      return localReviewViaBridge(target.root, request, true)
     }
-    // Review Generation is the execution action. Keep both preflight checks,
-    // but do not interrupt its nonmodal progress window with a second prompt.
-    const result = await localReviewViaBridge(target.root, request, true)
+    let result = await planAndExecute()
+    if (
+      !["completed", "exists"].includes(result.status) &&
+      (await pdfFilePath(item)) !== request.pdf_path
+    ) {
+      log("PDF attachment moved during review; retrying with its new path", slug)
+      result = await planAndExecute()
+    }
     // Do not interrupt Python's atomic publication; stop at this safe boundary.
     checkReviewActive(options)
     if (!["completed", "exists"].includes(result.status) || !result.outputs) {

@@ -1,5 +1,6 @@
 import { DialogHelper } from "zotero-plugin-toolkit"
 import { featureViaBridge, FeatureDefinition } from "../extract/pybridge"
+import { openComparison } from "./comparison"
 import { resolveOutputTarget } from "../core/pc-discovery"
 import { getSelectedRegularItems, getPaperMeta } from "../apis/zotero/item"
 import { findExisting } from "../core/papers-index"
@@ -16,6 +17,7 @@ declare const Services: any
 export async function openFeaturePanel(
   selectedFeature?: string,
 ): Promise<void> {
+  if (selectedFeature === "comparison") return openComparison()
   const target = await resolveOutputTarget()
   const manifest = await featureViaBridge(target.root)
   if (!Array.isArray(manifest.features))
@@ -88,6 +90,14 @@ export async function openFeaturePanel(
         const heading = create("summary")
         heading.textContent = `${feature.group || feature.module} · ${feature.label_ko} / ${feature.label_en}`
         card.append(heading)
+        if (feature.id === "comparison") {
+          const button = create("button") as HTMLButtonElement
+          button.textContent = getString("comparison-open")
+          button.addEventListener("click", () => openComparison())
+          card.append(button)
+          container.append(card)
+          continue
+        }
         const description = create("pre")
         description.style.whiteSpace = "pre-wrap"
         const { params_schema: _, ...capability } = feature
@@ -363,7 +373,7 @@ export async function openFeaturePanel(
             exportButton.disabled = false
             htmlButton.disabled =
               result.status !== "completed" ||
-              !["summary", "chat", "comparison"].includes(feature.id)
+              !["summary", "chat"].includes(feature.id)
             planned = undefined
           } catch {
             status.textContent = getString("feature-execution-failed")

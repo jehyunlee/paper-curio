@@ -489,8 +489,6 @@ async function onInstitutionInfoCommand(): Promise<void> {
   }
 }
 
-/** 2편 이상 선택 → (리뷰 없는 논문은 자동 생성) → 비교 HTML → 브라우저 오픈. */
-
 /**
  * 선택 논문의 DOI 로 인용논문을 분석한다 (citedby).
  *

@@ -1,11 +1,14 @@
 import { build } from "esbuild"
 import { readFile } from "node:fs/promises"
+import { existsSync } from "node:fs"
 import { resolve } from "node:path"
 
 const output = process.argv[2]
 if (!output) throw new Error("Output bundle path required")
 const registryPath = resolve(
-  "../../../../paper-curation/pipeline/features.json",
+  existsSync("../paper-curation/pipeline/features.json")
+    ? "../paper-curation/pipeline/features.json"
+    : "../../../../paper-curation/pipeline/features.json",
 )
 const manifest = JSON.parse(await readFile(registryPath, "utf8"))
 await build({
@@ -20,7 +23,7 @@ await build({
       setup(builder) {
         builder.onResolve({ filter: /.*/ }, ({ path, importer }) => {
           if (!importer) return
-          if (path === "../render/featureReport") return
+          if (["../render/featureReport", "./comparison", "../core/comparison"].includes(path)) return
           if (path === "../utils/reviewError")
             return { path: resolve("src/utils/reviewError.ts") }
           if (path === "./locale")
@@ -29,7 +32,7 @@ await build({
         })
         builder.onLoad({ filter: /.*/, namespace: "fixture" }, ({ path }) => {
           const modules = {
-            "zotero-plugin-toolkit": `export class FilePickerHelper { async open(){return null} }
+            "zotero-plugin-toolkit": `export class FilePickerHelper { async open(){return window.fixturePath || null} }
         export class DialogHelper {
           constructor(){this.window=window;this.cells=[]}
           addCell(_,__,cell){this.cells.push(cell)}
@@ -41,6 +44,7 @@ await build({
             if(!request)return manifest;
             window.fixtureCalls.push({request:structuredClone(request),execute:!!execute});
             if(!execute && window.planBarrier) await window.planBarrier;
+            if(window.fixtureReply)return window.fixtureReply(request,execute);
             return {schema_version:1,feature:request.feature,status:execute?'completed':'ready',provider:request.provider,steps:['selected-only'],outputs:execute?['fixture-result']:[],cost:{status:'none'}};
           }`,
             "../core/pc-discovery":
@@ -52,8 +56,10 @@ await build({
             "../extract/pdfjs":
               "export const pdfFilePath=async()=>'/fixture/source.pdf'",
             "../extract/text":
-              "export const extractTextCached=async()=>({text:'The measured sample contains 12 records. Evidence is limited to this observation.'})",
-            "../utils/locale": "export const getString=(id)=>id",
+              "export const extractTextCached=async(item)=>({text:item.text ?? 'The measured sample contains 12 records. Evidence is limited to this observation.'})",
+            "../utils/prefs": "export const getPrefStr=k=>window.fixturePrefs?.[k] || ''",
+            "../core/reviewQueue": "export const enqueueReviews=items=>items.map(async i=>{(window.reviewAttemptKeys ||= []).push(i.key); return {state:'done', title:i.getDisplayTitle()}})",
+            "../utils/locale": "export const getString=(id,opts)=>window.fixtureLocale?.(id,opts) ?? id",
             "../utils/fs":
               "export const writeText=async(path,text)=>{window.fixtureExport={path,text}}",
             "../core/pipeline":

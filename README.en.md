@@ -8,7 +8,9 @@ Connect an updated paper-curation checkout and Python 3.12, then store **the sel
 
 Review failures do not trigger another provider. Related-paper processing selects the reviewed paper's neighbours with local embeddings + BM25; Anthropic Sonnet 5 then compares each selected pair's summaries (title, year, authors, classification, essence, originality) and explains the field, research problem and method differences. No original text is sent (about 2k input tokens per pair); the step needs an Anthropic key. Pairs whose explanation fails validation are left out. It does not refit categories, rebuild search, generate timelines or deploy. If it fails, Curio reports **review saved / connections incomplete** and preserves the review. Run the same Curio review again with overwrite disabled to reuse it and retry connections. The nonmodal progress window remains until processing ends without blocking other papers or imports. Once the review is registered in the corpus, the paper's author affiliations go straight into the bibliography DB with name, parent, city and country settled (offline; the Zotero-attached PDF and the sidecar only). If that step fails, the review is kept and Curio reports a failed index, marker or bibliography DB update.
 
-The **Paper Curation modules** context menu uses the same registry, plans and results as the CLI. Start with reading/export, paper AI or collection management; select audio, timelines, publication and email separately. Grounded summaries/chat also support the `local` provider (oMLX `Qwen3.8-Flash-Next-oQ4e-mtp` on this computer, no cloud API key), rejecting answers without valid source quotations. Comparison now uses the shared comparison feature without automatic image generation.
+The **Paper Curation modules** context menu uses the same registry, plans and results as the CLI. Start with reading/export, paper AI or collection management; select audio, timelines, publication and email separately. Grounded summaries/chat also support the `local` provider (oMLX `Qwen3.8-Flash-Next-oQ4e-mtp` on this computer, no cloud API key), rejecting answers without valid source quotations.
+
+Select at least two Zotero papers and right-click **Comparison**. Check the titles and click **Compare** to send their titles and text to your configured review provider. Long papers use excerpts from several sections. API charges may apply. Expand the quotes to inspect the evidence or save the comparison as HTML.
 
 Settings retain only `credential:<provider>` references; values live in the OS keyring. Environment overrides remain available for automation and are never copied into plaintext settings. Old plaintext key preferences are no longer read: save each key to the OS store again. Review ceiling and rate inputs have been removed. Shared corpus reservation/registration/cancellation and operation locks coordinate concurrent writes. Direct debugging scripts must not bypass the shared execution boundary.
 
@@ -29,7 +31,7 @@ Connecting [**paper-curation**](https://github.com/jehyunlee/paper-curation) ena
 | **Inline figures** from papers in answers                            | Not available           | Supported                                                                               |
 | Export conversations as .md / .html                                  | Supported               | Supported, including embedded figures                                                   |
 | Export conversations to **Obsidian** (wikilinks)                     | Not available           | Supported                                                                               |
-| Review generation, grounded comparison, full collection processing   | Not available           | Shared Python executor; comparison result JSON export and collection alias registration |
+| Review generation, grounded comparison, full collection processing   | Not available           | Shared Python executor; comparison HTML export and collection alias registration |
 
 Light mode caches PDF text locally for instant reopening. Enhanced mode first reads the `text.md` and `figures/` already extracted by paper-curation, reducing preparation time for the first response.
 
@@ -44,7 +46,7 @@ Light mode caches PDF text locally for instant reopening. Enhanced mode first re
 | 3    | Zotero → Settings → Paper Curio → **Output Location** | Set **paper-curation root** to the folder from step 1 (leave **Python path** empty for `py312`)                                                                                          |
 | 4    | Zotero → Settings → Paper Curio → **API Keys**        | Pick a **Review provider** → paste the key → **Save to OS keyring**. Related-paper explanations need an Anthropic key. |
 | 5    | Right-click a paper item in the library               | **paper-curation Review generation** starts immediately. Click again while active to choose Start over / Wait. |
-| 6    | Right-click → **Paper Curation modules**              | Summary/chat/comparison (Paper AI), indexes/metrics/bibliography (Collection), audio/timelines/publish/email (Optional features), each card via **Inspect plan → Execute selected task** |
+| 6    | Right-click → **Paper Curation modules**              | Summary/chat (Paper AI), indexes/metrics/bibliography (Collection), audio/timelines/publish/email (Optional features), each card via **Inspect plan → Execute selected task** |
 
 Screen fields, output locations and the meaning of status messages (`needs-key`, `busy`,
 …) are in the

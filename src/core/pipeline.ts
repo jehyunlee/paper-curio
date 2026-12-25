@@ -7,6 +7,7 @@ import {
   PaperIndexEntry,
 } from "./papers-index"
 import { getPref, getPrefStr } from "../utils/prefs"
+import { providerSelection } from "./providerSelection"
 import { buildSlug } from "../utils/slugify"
 import { todayISO } from "./review-md"
 import { parseReviewMd } from "./review-parse"
@@ -155,12 +156,9 @@ export async function reviewItem(
       publicationTitle: meta.journal,
     },
   }
-  const configuredProvider = getPrefStr("REVIEW_PROVIDER") || "anthropic"
-  if (!["anthropic", "openai", "google"].includes(configuredProvider)) {
-    throw new Error("Unsupported review provider")
-  }
-  request.provider = configuredProvider as LocalReviewRequest["provider"]
-  request.credential_ref = `credential:${configuredProvider}`
+  const selection = providerSelection()
+  request.provider = selection.provider
+  request.credential_ref = selection.credential_ref
   const plan = await localReviewViaBridge(target.root, request, false)
   checkReviewActive(options)
   if (!["ready", "exists"].includes(plan.status)) {
@@ -206,7 +204,10 @@ export async function reviewItem(
       !["completed", "exists"].includes(result.status) &&
       (await pdfFilePath(item)) !== request.pdf_path
     ) {
-      log("PDF attachment moved during review; retrying with its new path", slug)
+      log(
+        "PDF attachment moved during review; retrying with its new path",
+        slug,
+      )
       result = await planAndExecute()
     }
     // Do not interrupt Python's atomic publication; stop at this safe boundary.
@@ -317,6 +318,7 @@ export async function reviewItem(
 
 const CONNECTION_STATUSES = [
   "needs-key",
+  "needs-login",
   "needs-runtime",
   "insufficient-data",
   "budget-exceeded",
@@ -340,6 +342,12 @@ export async function finishReviews(
   onProgress?: (progress: FinishProgress) => void,
 ): Promise<ProcessResult[]> {
   const results = reviewed.map((r) => ({ ...r }))
+  // Relationship explanations follow the review provider's credential: the
+  // Claude subscription when selected, otherwise the Anthropic API key.
+  const selection = providerSelection()
+  const connectionCredential = selection.subscription
+    ? { provider: "anthropic", credential_ref: selection.credential_ref }
+    : {}
   for (const [done, r] of results.entries()) {
     onProgress?.({ stage: "connections", done, total: results.length })
     try {
@@ -348,6 +356,7 @@ export async function finishReviews(
         {
           schema_version: 1,
           feature: "related-papers",
+          ...connectionCredential,
           params: { slug: r.slug, defer_views: true },
         },
         true,

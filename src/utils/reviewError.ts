@@ -4,6 +4,7 @@ export type ReviewErrorCode =
   | "no-selection"
   | "needs-pdf"
   | "needs-key"
+  | "needs-login"
   | "needs-runtime"
   | "insufficient-data"
   | "budget-exceeded"
@@ -27,6 +28,7 @@ export class ReviewTaskError extends Error {
 export function reviewStatusError(status: string): ReviewTaskError {
   switch (status) {
     case "needs-key":
+    case "needs-login":
     case "needs-runtime":
     case "insufficient-data":
     case "budget-exceeded":

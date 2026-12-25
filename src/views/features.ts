@@ -10,6 +10,20 @@ import { getString } from "../utils/locale"
 import { enqueueReviews } from "../core/reviewQueue"
 import { featureReportHtml } from "../render/featureReport"
 import { ReviewTaskError, reviewErrorMessage } from "../utils/reviewError"
+import { getPrefStr } from "../utils/prefs"
+import {
+  providerSelection,
+  SUBSCRIPTION,
+  SUBSCRIPTION_REF,
+} from "../core/providerSelection"
+
+const SUBSCRIPTION_FEATURES = [
+  "summary",
+  "chat",
+  "comparison",
+  "related-papers",
+  "review",
+]
 
 declare const Services: any
 
@@ -142,13 +156,22 @@ export async function openFeaturePanel(
           continue
         }
         const provider = create("select") as HTMLSelectElement
-        const providers = feature.supported_providers || []
+        const providers: string[] = [...(feature.supported_providers || [])]
+        // Anthropic text tasks can also run on the personal Claude plan.
+        if (
+          providers.includes("anthropic") &&
+          SUBSCRIPTION_FEATURES.includes(feature.id)
+        )
+          providers.push(SUBSCRIPTION)
         for (const id of providers) {
           const option = create("option") as HTMLOptionElement
           option.value = id
-          option.textContent = id
+          option.textContent =
+            id === SUBSCRIPTION ? "Claude subscription (Sonnet 5.5)" : id
           provider.append(option)
         }
+        if (providers.includes(getPrefStr("REVIEW_PROVIDER")))
+          provider.value = getPrefStr("REVIEW_PROVIDER")
         if (providers.length) card.append(provider)
         const inputs = new Map<
           string,
@@ -275,7 +298,12 @@ export async function openFeaturePanel(
                 ...request,
                 schema_version: 1,
                 feature: feature.id,
-                provider: provider.value,
+                ...(provider.value === SUBSCRIPTION
+                  ? {
+                      provider: "anthropic",
+                      credential_ref: SUBSCRIPTION_REF,
+                    }
+                  : { provider: provider.value }),
                 sources,
               })
             }
@@ -309,7 +337,12 @@ export async function openFeaturePanel(
             feature: feature.id,
             params,
           }
-          if (provider.value) result.provider = provider.value
+          if (provider.value) {
+            const selected = providerSelection(provider.value)
+            result.provider = selected.provider
+            if (selected.subscription)
+              result.credential_ref = selected.credential_ref
+          }
           if (costCap.value)
             result.budget = {
               max_cost_usd: Number(costCap.value),

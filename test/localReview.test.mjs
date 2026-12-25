@@ -75,6 +75,8 @@ try {
           builder.onResolve({ filter: /^\./ }, ({ path, importer }) => {
             if (!importer) return
             if (path === "../utils/reviewError") return
+            // Pure selection logic; its prefs import resolves to the stub.
+            if (path === "./providerSelection") return
             if (path === "./locale")
               return { path: "../utils/locale", namespace: "mock" }
             assert.ok(
@@ -180,6 +182,24 @@ try {
       },
     },
   ])
+  // The Claude subscription is used for the review and for connections.
+  reset()
+  state.prefs = { REVIEW_PROVIDER: "claude-subscription" }
+  await processItem(item)
+  assert.ok(
+    state.calls.every(
+      ({ request }) =>
+        request.provider === "anthropic" &&
+        request.credential_ref === "credential:claude-subscription",
+    ),
+  )
+  assert.deepEqual(state.featureCalls[0].request, {
+    schema_version: 1,
+    feature: "related-papers",
+    provider: "anthropic",
+    credential_ref: "credential:claude-subscription",
+    params: { slug: "002_Reserved", defer_views: true },
+  })
   reset()
   state.prefs = {
     REVIEW_MAX_COST_USD: "0.000001",

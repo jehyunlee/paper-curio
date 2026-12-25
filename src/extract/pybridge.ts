@@ -897,6 +897,7 @@ export interface LocalReviewResult {
   status:
     | "ready"
     | "needs-key"
+    | "needs-login"
     | "needs-runtime"
     | "insufficient-data"
     | "failed"
@@ -968,6 +969,7 @@ export async function localReviewViaBridge(
     const states = [
       "ready",
       "needs-key",
+      "needs-login",
       "needs-runtime",
       "insufficient-data",
       "failed",

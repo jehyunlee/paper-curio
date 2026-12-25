@@ -1,5 +1,7 @@
 import { DialogHelper, FilePickerHelper } from "zotero-plugin-toolkit"
 import { getSelectedRegularItems } from "../apis/zotero/item"
+import { groupClaims, isKorean } from "../core/claimSections"
+import { providerSelection } from "../core/providerSelection"
 import { buildComparisonRequest } from "../core/comparison"
 import { resolveOutputTarget } from "../core/pc-discovery"
 import { featureViaBridge } from "../extract/pybridge"
@@ -38,6 +40,9 @@ const css = `
 #pc-comparison button:enabled:hover {background:#05564f}
 #pc-comparison button:disabled {opacity:.54; cursor:default}
 #pc-comparison article {padding:14px 0; white-space:pre-wrap}
+#pc-comparison h3 {margin:22px 0 4px; padding:5px 10px; font:600 15px/1.4 system-ui;
+  border-left:4px solid var(--accent); background:color-mix(in srgb, var(--accent) 9%, Canvas)}
+#pc-comparison h3 + article {border-top:0}
 #pc-comparison summary {cursor:pointer; font-size:13px; color:var(--accent); margin-top:7px}
 #pc-comparison blockquote {margin:8px 0 0; padding:0 12px; border-left:3px solid var(--line); color:var(--muted)}
 `
@@ -51,6 +56,8 @@ function failure(status?: string) {
       return getString("feature-runtime-needed")
     case "needs-key":
       return t("key")
+    case "needs-login":
+      return getString("review-error-needs-login")
     case "insufficient-data":
       return t("insufficient")
     case "budget-exceeded":
@@ -137,15 +144,27 @@ export function openComparison(): void {
         list.hidden = true
         const coverage = t("coverage", { n: covered, total: papers.length })
         message(coverage, covered < papers.length)
-        for (const claim of claims) {
-          const article = add(body, "article", claim.text)
-          const details = add(article, "details")
-          add(
-            details,
-            "summary",
-            t("source", { title: titles.get(claim.source_id) }),
-          )
-          add(details, "blockquote", claim.quote)
+        const sections = groupClaims(
+          claims,
+          isKorean(claims.map((claim) => claim.text)),
+        )
+        const headed = sections.length > 1 || sections[0]?.key !== "overview"
+        for (const section of sections) {
+          if (headed) add(body, "h3", section.title)
+          for (const { claim, body: text, tag } of section.claims) {
+            const article = add(
+              body,
+              "article",
+              tag ? `[${tag}] ${text}` : text,
+            )
+            const details = add(article, "details")
+            add(
+              details,
+              "summary",
+              t("source", { title: titles.get(claim.source_id) }),
+            )
+            add(details, "blockquote", claim.quote)
+          }
         }
         button.textContent = t("save")
         button.disabled = false
@@ -184,11 +203,14 @@ export function openComparison(): void {
       }
 
       async function prepare() {
-        const provider = getPrefStr("REVIEW_PROVIDER") || "anthropic"
-        if (!["anthropic", "openai", "google"].includes(provider)) {
+        let selected
+        try {
+          selected = providerSelection()
+        } catch {
           message(t("key"), true)
           return
         }
+        const provider = selected.provider
         const target = await resolveOutputTarget()
         if (closed) return
         const sources = []
@@ -208,6 +230,7 @@ export function openComparison(): void {
             sources,
             provider,
             getPrefStr("CHAT_LANG") !== "en",
+            selected.subscription ? selected.credential_ref : undefined,
           )
         } catch {
           message(t("selection"), true)
@@ -229,9 +252,11 @@ export function openComparison(): void {
           } as Record<string, string>
         )[provider]
         message(
-          t(excerpted ? "notice-excerpts" : "notice", {
-            provider: destination,
-          }),
+          t(
+            (selected.subscription ? "notice-subscription" : "notice") +
+              (excerpted ? "-excerpts" : ""),
+            { provider: destination },
+          ),
         )
         button.disabled = false
         button.onclick = async () => {

@@ -52,6 +52,8 @@ for (const provider of ["anthropic", "openai", "google"]) {
     request.params.max_output_tokens > 1000 &&
       request.params.max_output_tokens <= 32000,
   )
+  // A measured two-paper Korean comparison needed 2,743 output tokens.
+  assert.ok(request.params.max_output_tokens >= 2 * 2743)
   for (const word of [
     "한국어",
     "공통점",
@@ -164,5 +166,16 @@ for (const invalid of [
   [a, { ...b, title: "x".repeat(30000) }],
 ])
   assert.throws(() => compare(invalid, "google", false))
+
+// The Claude subscription is an Anthropic credential reference, sent only when chosen.
+const subscribed = compare(
+  [a, b],
+  "anthropic",
+  true,
+  "credential:claude-subscription",
+).request
+assert.equal(subscribed.provider, "anthropic")
+assert.equal(subscribed.credential_ref, "credential:claude-subscription")
+assert.ok(!("credential_ref" in compare([a, b], "anthropic", true).request))
 
 console.log("comparison requests passed")
